@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Property Searcher — Dubai Inventory</title>
+<meta name="description" content="Search Dubai apartments, villas, townhouses and offices with AI. Add your own inventory in a minute.">
+<meta name="theme-color" content="#0b1220">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏙️</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="top">
+  <a class="brand" href="#" id="brand"><span class="logo">🏙️</span><span><b>Property</b>Searcher<small>Dubai inventory</small></span></a>
+  <nav>
+    <button class="btn ghost" id="favBtn" title="Shortlist">♡ <span id="favCount">0</span></button>
+    <button class="btn ghost hide-sm" id="libBtn">📁 Media library</button>
+    <button class="btn ghost hide-sm" id="askBtnTop">✨ Ask AI</button>
+    <button class="btn gold" id="addBtn">＋ Add inventory</button>
+  </nav>
+</header>
+
+<section class="hero">
+  <h1>Find the right Dubai property <em>in seconds</em></h1>
+  <p>Ask in plain English — “2 bed Downtown under 3M”, “vacant villas on the Palm”, “best price per sq ft in Marina”.</p>
+  <form class="searchbox" id="searchForm" autocomplete="off">
+    <span class="mag">🔎</span>
+    <input id="q" type="search" placeholder="Search by area, building, budget, bedrooms…" aria-label="Search">
+    <button type="submit" class="btn gold" id="aiGo">✨ AI search</button>
+  </form>
+  <div class="examples" id="examples"></div>
+  <div class="stats" id="stats"></div>
+</section>
+
+<main class="layout">
+  <aside class="filters" id="filters">
+    <div class="fhead"><b>Filters</b><button class="link" id="resetBtn">Reset</button><button class="x only-sm" id="closeFilters">✕</button></div>
+
+    <label>Property type</label>
+    <div class="chips" id="fType"></div>
+
+    <label>Bedrooms</label>
+    <div class="seg" id="fBeds"></div>
+
+    <label>Location</label>
+    <select id="fLoc"><option value="">All areas</option></select>
+
+    <label>Price (AED)</label>
+    <div class="two"><input id="fMin" inputmode="numeric" placeholder="Min"><input id="fMax" inputmode="numeric" placeholder="Max"></div>
+    <div class="chips small" id="fPresets"></div>
+
+    <label>Size (sq ft)</label>
+    <div class="two"><input id="fAMin" inputmode="numeric" placeholder="Min"><input id="fAMax" inputmode="numeric" placeholder="Max"></div>
+
+    <label>Status</label>
+    <select id="fStatus"><option value="">Any</option></select>
+
+    <label>Listed by</label>
+    <select id="fLister"><option value="">Everyone</option></select>
+
+    <label class="check"><input type="checkbox" id="fPhotos"> Only with photos</label>
+    <label class="check"><input type="checkbox" id="fDistress"> 🔥 Distress / hot deals</label>
+    <label class="check"><input type="checkbox" id="fSold"> Show sold</label>
+
+    <button class="btn gold block only-sm" id="applyFilters">Show results</button>
+  </aside>
+
+  <section class="results">
+    <div class="bar">
+      <button class="btn ghost only-sm" id="openFilters">⚙ Filters <span id="fBadge" class="badge" hidden></span></button>
+      <div class="count" id="count"></div>
+      <select id="sort" aria-label="Sort">
+        <option value="rel">Best match</option>
+        <option value="newest">Newest first</option>
+        <option value="price_asc">Price: low → high</option>
+        <option value="price_desc">Price: high → low</option>
+        <option value="psf_asc">Lowest price / sq ft</option>
+        <option value="area_desc">Largest first</option>
+      </select>
+    </div>
+    <div class="active" id="active"></div>
+    <div class="aibanner" id="aiBanner" hidden></div>
+    <div id="listerHead"></div>
+    <div class="grid" id="grid"></div>
+    <div class="more"><button class="btn ghost" id="moreBtn" hidden>Show more</button></div>
+  </section>
+</main>
+
+<footer class="foot">Listings are shared by independent agents and may change without notice. Prices in AED. Always confirm availability before viewing.</footer>
+
+<!-- Property detail -->
+<div class="overlay" id="detail" hidden><div class="sheet wide" id="detailBody" role="dialog" aria-modal="true"></div></div>
+
+<!-- Add / edit inventory -->
+<div class="overlay" id="addOv" hidden>
+<div class="sheet" role="dialog" aria-modal="true" aria-labelledby="addTitle">
+  <div class="shead"><h2 id="addTitle">Add inventory</h2><button class="x" data-close>✕</button></div>
+  <form id="addForm" autocomplete="off">
+    <input type="text" name="website" tabindex="-1" class="hp" aria-hidden="true">
+    <details class="ai-fill" open>
+      <summary>✨ Paste a WhatsApp / broker message — AI fills the form</summary>
+      <textarea id="pasteText" rows="4" placeholder="e.g. 2BR Burj Royale unit 2707, 993 sqft, community view, vacant, 2.99M, parking x1"></textarea>
+      <button type="button" class="btn ghost" id="extractBtn">Fill form with AI</button>
+    </details>
+
+    <fieldset>
+      <legend>About you</legend>
+      <div class="two">
+        <div><label>Your name (lister) *</label><input name="lister" id="fLisName" required maxlength="60" placeholder="e.g. Ayman"></div>
+        <div><label>WhatsApp number</label><input name="phone" id="fLisPhone" inputmode="tel" placeholder="+971 5x xxx xxxx"></div>
+      </div>
+      <label>Passcode <i>(optional)</i></label>
+      <input name="passcode" id="fPass" type="password" maxlength="60" placeholder="Set one to edit / delete your listings later">
+      <p class="hint" id="passHint">Without a passcode your listings are published permanently and nobody (including you) can edit them. With one, only you can edit, mark sold or delete them.</p>
+    </fieldset>
+
+    <fieldset>
+      <legend>Property</legend>
+      <div class="seg" id="aListing"><button type="button" class="on" data-v="Sale">For sale</button><button type="button" data-v="Rent">For rent</button></div>
+      <div class="two">
+        <div><label>Type *</label><select name="type" id="aType"></select></div>
+        <div><label>Location / community *</label><input name="location" id="aLoc" list="locList" required placeholder="e.g. Downtown"></div>
+      </div>
+      <datalist id="locList"></datalist>
+      <div class="two">
+        <div><label>Building / project *</label><input name="name" required placeholder="e.g. Burj Royale"></div>
+        <div><label>Unit / villa no.</label><input name="unit" placeholder="e.g. 2707"></div>
+      </div>
+      <div class="three">
+        <div><label>Bedrooms</label><select name="beds"><option value="">—</option><option value="0">Studio</option><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+        <div><label>Size (sq ft)</label><input name="area" inputmode="numeric" placeholder="993"></div>
+        <div><label>Price (AED) *</label><input name="price" inputmode="numeric" required placeholder="2,990,000"></div>
+      </div>
+      <div class="two">
+        <div><label>Status</label><select name="status"><option>Available</option><option>Vacant</option><option>Ready</option><option>Rented</option><option>Booked</option><option>Sold</option></select></div>
+        <div><label>View</label><input name="view" placeholder="Burj Khalifa, sea, community…"></div>
+      </div>
+      <div class="three">
+        <div><label>Furnishing</label><select name="furnishing"><option value="">—</option><option>Furnished</option><option>Unfurnished</option></select></div>
+        <div><label>Handover</label><input name="handover" placeholder="Ready / Q4 2027"></div>
+        <div><label>Parking</label><input name="parking" inputmode="numeric" placeholder="1"></div>
+      </div>
+      <div class="checks"><label class="check"><input type="checkbox" name="maid"> Maid’s room</label><label class="check"><input type="checkbox" name="study"> Study</label><label class="check"><input type="checkbox" name="balcony"> Balcony</label></div>
+      <label>Description <button type="button" class="link" id="descBtn">✨ write with AI</button></label>
+      <textarea name="description" rows="3" maxlength="1500" placeholder="Anything buyers should know…"></textarea>
+    </fieldset>
+
+    <fieldset>
+      <legend>Photos <i>(optional, up to 10)</i></legend>
+      <label class="drop" id="drop"><input type="file" id="fileIn" accept="image/*" multiple hidden>📷 <b>Tap to add photos</b> or drag them here<small>Auto-compressed for fast loading</small></label>
+      <div class="thumbs" id="thumbs"></div>
+    </fieldset>
+
+    <div class="err" id="addErr" hidden></div>
+    <div class="actions"><button type="button" class="btn ghost" data-close>Cancel</button><button class="btn gold" id="submitAdd" type="submit">Publish listing</button></div>
+  </form>
+</div></div>
+
+<!-- Drive media library -->
+<div class="overlay" id="libOv" hidden><div class="sheet wide" style="padding:20px">
+  <div class="shead"><h2>📁 Media library <small style="font:500 13px var(--font);color:var(--mut)">every photo &amp; video in the Drive</small></h2><button class="x" data-close>✕</button></div>
+  <div class="chips" id="libChips"></div>
+  <iframe id="libFrame" class="vid" style="aspect-ratio:auto;height:70vh;margin-top:12px;border-radius:12px" title="Drive folder"></iframe>
+  <p class="hint">Opens live from Google Drive, so new photos you add there appear automatically. <a id="libOpen" target="_blank" rel="noopener">Open in Drive ↗</a></p>
+</div></div>
+
+<!-- Shortlist -->
+<div class="overlay" id="favOv" hidden><div class="sheet" role="dialog" aria-modal="true">
+  <div class="shead"><h2>♡ My shortlist</h2><button class="x" data-close>✕</button></div>
+  <div id="favBody"></div>
+</div></div>
+
+<!-- Passcode prompt -->
+<div class="overlay" id="passOv" hidden><div class="sheet small" role="dialog" aria-modal="true">
+  <div class="shead"><h2 id="passTitle">Unlock inventory</h2><button class="x" data-close>✕</button></div>
+  <form id="passForm"><p class="hint" id="passMsg"></p><input id="passIn" type="password" placeholder="Passcode" required><div class="err" id="passErr" hidden></div>
+  <div class="actions"><button class="btn gold" type="submit">Unlock</button></div></form>
+</div></div>
+
+<!-- AI chat -->
+<button class="fab" id="chatFab" aria-label="Ask AI">✨<span>Ask AI</span></button>
+<div class="chat" id="chat" hidden>
+  <div class="chead"><b>✨ AI Property Advisor</b><button class="x" id="chatClose">✕</button></div>
+  <div class="cbody" id="cbody"></div>
+  <div class="csug" id="csug"></div>
+  <form class="cform" id="cform"><input id="cin" placeholder="Ask anything about the inventory…" autocomplete="off"><button class="btn gold">Send</button></form>
+</div>
+
+<div class="toasts" id="toasts"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
